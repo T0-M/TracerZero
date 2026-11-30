@@ -29,6 +29,7 @@ endif()
 
 if(TZ_BUILD_APP)
   add_subdirectory(src/app)
+  include(cmake/package.cmake)
 endif()
 
 if(TZ_BUILD_TESTS)

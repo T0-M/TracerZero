@@ -180,7 +180,7 @@ The `core/` code has no LVGL dependency, so it builds and runs its tests on a PC
 - permissions: `network: true`. Everything else false (no background service)
 - 1 to 6 screenshots at 320x170, taken on the device or in the simulator
 - 256 px square icon
-- licence: MIT (to confirm). `source_repo`: https://github.com/T0-M/TracerZero
+- licence: MIT. `source_repo`: https://github.com/T0-M/TracerZero
 - first submission: a video of the app running on the device, posted on the PR
 
 ## 9. Milestones
@@ -195,4 +195,3 @@ The `core/` code has no LVGL dependency, so it builds and runs its tests on a PC
 
 - Does the system status bar overlay full-screen apps? (Affects the 16 px header.)
 - The keyboard guide's arrow and Fn conventions on the Cardputer Zero.
-- Licence choice (MIT proposed).
