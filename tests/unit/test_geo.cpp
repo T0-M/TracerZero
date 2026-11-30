@@ -5,11 +5,13 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 
+#include "enrich/geo_sanity.hpp"
 #include "enrich/geo_service.hpp"
 #include "enrich/geodb.hpp"
 #include "enrich/geoip_updater.hpp"
 #include "fake_http.hpp"
 #include "store/fsutil.hpp"
+#include "trace_model.hpp"
 #include "tz_test.hpp"
 
 using namespace tz;
@@ -292,4 +294,42 @@ TEST(geo_service_rate_limited_reply_is_retried_later) {
     auto st = geo.status();
     CHECK(st.last_error.find("rate limit") != std::string::npos);
     CHECK_EQ(st.queued, 1);  // kept for a retry, not dropped
+}
+
+TEST(geo_plausibility_from_round_trip_time) {
+    auto hop = [](int ttl, const char* ip, double lat, double lon, double rtt) {
+        HopView h;
+        h.hop.ttl = ttl;
+        h.addr = *IpAddr::parse(ip);
+        h.cls = IpClass::Public;
+        h.hop.stats.add_sample(rtt);
+        h.geo.has_location = true;
+        h.geo.lat = lat;
+        h.geo.lon = lon;
+        return h;
+    };
+    CHECK_NEAR(distance_km(-37.81, 144.96, -33.87, 151.21), 714, 10);  // Melbourne-Sydney
+    // From Melbourne: a mislabelled "Perth" router at 6 ms, an anycast
+    // "Montreal" edge at 6 ms, Sydney at 12 ms, real Los Angeles at 160 ms.
+    std::vector<HopView> hops = {
+        hop(1, "1.0.0.1", -37.81, 144.96, 3),  hop(2, "1.0.0.2", -31.95, 115.86, 6),
+        hop(3, "1.0.0.3", -37.80, 144.95, 5),  hop(4, "1.0.0.4", -33.87, 151.21, 12),
+        hop(5, "1.0.0.5", 45.50, -73.57, 6),   hop(6, "1.0.0.6", 34.05, -118.24, 160),
+    };
+    MapConfig mc;
+    double lat = 0, lon = 0;
+    REQUIRE(guess_home(hops, mc, lat, lon));
+    CHECK_NEAR(lat, -37.81, 0.1);  // the Melbourne cluster, not Perth
+    CHECK_EQ(check_geo_plausibility(hops, lat, lon), 2);
+    CHECK(!hops[0].geo_suspect);
+    CHECK(hops[1].geo_suspect);   // Perth at 6 ms
+    CHECK(!hops[3].geo_suspect);  // Sydney is fine
+    CHECK(hops[4].geo_suspect);   // Montreal at 6 ms
+    CHECK(!hops[5].geo_suspect);  // LA at 160 ms is real
+    // Manual home wins.
+    mc.home_auto = false;
+    mc.home_lat = 51.5;
+    mc.home_lon = -0.1;
+    REQUIRE(guess_home(hops, mc, lat, lon));
+    CHECK_NEAR(lat, 51.5, 1e-9);
 }

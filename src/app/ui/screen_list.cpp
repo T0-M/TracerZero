@@ -62,7 +62,7 @@ public:
             char loss[16];
             std::snprintf(loss, sizeof(loss), "%.0f%%", hv.hop.stats.loss_pct());
             make_label(scr, &tz_font_10, hv.hop.stats.loss_pct() > 0 ? t.text : t.dim, loss, 228, y);
-            make_label(scr, &tz_font_10, t.dim, hv.geo.country_iso, 264, y);
+            make_label(scr, &tz_font_10, t.dim, hv.geo_suspect ? "any" : hv.geo.country_iso, 264, y);
             std::string vt = vt_short(hv);
             if (hv.flagged() || hv.suspicious()) {
                 lv_color_t c = hv.flagged() ? t.threat : t.susp;

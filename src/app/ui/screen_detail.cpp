@@ -7,6 +7,8 @@
 namespace tzapp {
 namespace {
 
+double st_min(const tz::HopView& h) { return h.hop.stats.min(); }
+
 class DetailScreen : public Screen {
 public:
     using Screen::Screen;
@@ -67,7 +69,14 @@ public:
             std::snprintf(ll, sizeof(ll), "  %.2f, %.2f", h.geo.lat, h.geo.lon);
             loc += ll;
         }
-        row("Location", loc.empty() ? place_line(h) : loc, loc.empty() ? t.dim : t.text);
+        if (h.geo_suspect) {
+            char why[96];
+            std::snprintf(why, sizeof(why), "anycast: %.0f ms is too fast for ", st_min(h));
+            row("Location", why + (h.geo.city.empty() ? h.geo.country_iso : h.geo.city + ", " + h.geo.country_iso),
+                t.susp);
+        } else {
+            row("Location", loc.empty() ? place_line(h) : loc, loc.empty() ? t.dim : t.text);
+        }
         const auto& st = h.hop.stats;
         row("RTT", "min " + fmt_ms(st.min()) + "  avg " + fmt_ms(st.avg()) + "  max " + fmt_ms(st.max()) + "  jit " +
                        fmt_ms(st.jitter()),

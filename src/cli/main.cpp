@@ -116,6 +116,7 @@ void print_hop(const HopView& h, const Config& cfg) {
                 st.loss_pct());
     if (!h.geo.country_iso.empty())
         std::printf("  %s%s", h.geo.country_iso.c_str(), h.geo.city.empty() ? "" : (" " + h.geo.city).c_str());
+    if (h.geo_suspect) std::printf(" (anycast?)");
     if (h.geo.asn) std::printf("  AS%u", h.geo.asn);
     if (h.cls != IpClass::Public) std::printf("  %s[%s]%s", dim(), to_string(h.cls), reset());
     if (!h.hop.flag.empty()) std::printf("  %s", h.hop.flag.c_str());

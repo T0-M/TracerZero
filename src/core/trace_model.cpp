@@ -1,5 +1,7 @@
 #include "trace_model.hpp"
 
+#include "enrich/geo_sanity.hpp"
+
 namespace tz {
 
 TraceModel::TraceModel(const Config& cfg, GeoService* geo, IntelService* intel)
@@ -159,23 +161,13 @@ std::vector<HopView> TraceModel::hops() const {
             out.back().vt_domain = it->second;
         if (out.back().hostname.empty()) out.back().hostname = target_;
     }
+    double lat, lon;
+    if (guess_home(out, cfg_.map, lat, lon)) check_geo_plausibility(out, lat, lon);
     return out;
 }
 
 bool TraceModel::home_location(double& lat, double& lon) const {
-    if (!cfg_.map.home_auto) {
-        lat = cfg_.map.home_lat;
-        lon = cfg_.map.home_lon;
-        return true;
-    }
-    for (const auto& h : hops()) {
-        if (h.addr.valid() && h.cls == IpClass::Public && h.geo.has_location) {
-            lat = h.geo.lat;
-            lon = h.geo.lon;
-            return true;
-        }
-    }
-    return false;
+    return guess_home(hops(), cfg_.map, lat, lon);
 }
 
 }  // namespace tz

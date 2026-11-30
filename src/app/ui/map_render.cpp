@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "basemap.h"
+#include "enrich/geo_sanity.hpp"
 #include "net/ipclass.hpp"
 
 namespace tzapp {
@@ -11,17 +12,7 @@ namespace tzapp {
 using tz::HopView;
 
 bool find_home(const std::vector<HopView>& hops, const tz::MapConfig& cfg, MapPoint& out) {
-    if (!cfg.home_auto) {
-        out = {cfg.home_lon, cfg.home_lat};
-        return true;
-    }
-    for (const auto& h : hops) {
-        if (h.addr.valid() && h.cls == tz::IpClass::Public && h.geo.has_location) {
-            out = {h.geo.lon, h.geo.lat};
-            return true;
-        }
-    }
-    return false;
+    return tz::guess_home(hops, cfg, out.lat, out.lon);
 }
 
 RouteLayout layout_route(const std::vector<HopView>& hops, bool home_known, MapPoint home) {
@@ -43,7 +34,7 @@ RouteLayout layout_route(const std::vector<HopView>& hops, bool home_known, MapP
         if (!s[i].responded) continue;
         if (tz::is_local_scope(h.cls)) {
             if (home_known) s[i] = {true, true, NodeKind::Home, home.lon, home.lat};
-        } else if (h.geo.has_location) {
+        } else if (h.geo.has_location && !h.geo_suspect) {
             s[i] = {true, true, NodeKind::Located, h.geo.lon, h.geo.lat};
         }
     }
