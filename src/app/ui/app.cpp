@@ -565,6 +565,7 @@ std::string App::header_status() const {
     for (auto& c : s) c = char(std::toupper(static_cast<unsigned char>(c)));
     if (!snap_.interface.empty()) s += " · " + snap_.interface;
     else if (!cfg_.trace.interface.empty()) s += " · " + cfg_.trace.interface;
+    else s += " · auto";
     int responded = 0;
     for (const auto& h : snap_.hops)
         if (h.hop.responded()) ++responded;
