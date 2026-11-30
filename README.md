@@ -57,6 +57,18 @@ The Cardputer Zero has no arrow keys. **Fn + F / X / Z / C** are up / down / lef
 | Fn+H · Fn+J | Key help · screenshot (to `~/.local/share/tracerzero/screenshots`) |
 | Esc · hold Esc | Back · exit |
 
+## Package (.deb for the Store)
+
+Build on Debian trixie arm64 (the Cardputer Zero's OS), natively or in a container, so the package depends on the right library versions. CI does this on every push and uploads `tracerzero_<version>-1_arm64.deb` as an artifact.
+
+```sh
+cmake -S . -B build-deb -G Ninja -DCMAKE_BUILD_TYPE=Release -DTZ_BUILD_CLI=OFF -DTZ_BUILD_TESTS=OFF
+cmake --build build-deb && (cd build-deb && cpack)
+python3 tools/check_store.py build-deb/dist/tracerzero_*_arm64.deb
+```
+
+It installs `/usr/bin/tracerzero` and a launcher entry with its icon under `/usr/share/APPLaunch`. The Store listing lives in [app-builder.json](app-builder.json). The command-line tool is left out of the package.
+
 ## Command-line tool
 
 `tracerzero-cli` runs the same engine as the app. It's handy over SSH:
@@ -104,6 +116,10 @@ Private and CGNAT hops are never looked up. The global *offline* switch in setti
 | VirusTotal key file (alternative) | `~/.config/tracerzero/vt_key` |
 | GeoIP databases | `~/.local/share/tracerzero/geoip/{city,asn,country}.mmdb` |
 | VirusTotal + location cache, recent targets | `~/.local/share/tracerzero/tracerzero.db` |
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The bundled Inter font is under the SIL Open Font License 1.1.
 
 ## Credits
 

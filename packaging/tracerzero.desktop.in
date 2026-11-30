@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TracerZero
+Comment=@TZ_SUMMARY@
+Exec=/usr/bin/tracerzero
+Icon=share/images/tracerzero.png
+Terminal=false
+Categories=Network;Security;
+StartupNotify=false

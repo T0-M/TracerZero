@@ -1,4 +1,5 @@
 // 02: one row per hop.
+#include <algorithm>
 #include <cstdio>
 
 #include "app.hpp"

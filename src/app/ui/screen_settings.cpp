@@ -1,7 +1,10 @@
 // 04: settings. Categories on the left, items on the right. Every change is
 // saved straight away (config.json, mode 0600).
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 
 #include "app.hpp"

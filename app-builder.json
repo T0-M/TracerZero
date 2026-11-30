@@ -1,0 +1,35 @@
+{
+  "app_name": "TracerZero",
+  "package_name": "tracerzero",
+  "bin_name": "tracerzero",
+  "version": "0.1.0",
+  "description": "Visual traceroute with a world map, latency colours, GeoIP and VirusTotal",
+
+  "store": {
+    "summary": "Visual traceroute: world map, latency colours, GeoIP and VirusTotal checks",
+    "description": "Trace the route to any host without root (ICMP, UDP or TCP) and watch it drawn hop by hop on a world map, with each line coloured by latency. A list view and per-hop details show reverse DNS, city, country and network owner (ASN), RTT and loss. Add your own free VirusTotal API key and any flagged hop gets a red ring. Locations come from free online lookups (ip-api.com, cached on the device) or an optional offline GeoIP database (DB-IP Lite or MaxMind GeoLite2) that you can download in the app. Choose the network interface, protocol, port, hop count and more. Export traces as JSON and CSV.",
+    "categories": ["Security", "System Tools"],
+    "screenshots": [
+      "docs/screenshots/01-map.png",
+      "docs/screenshots/02-list.png",
+      "docs/screenshots/03-detail.png",
+      "docs/screenshots/00-new-trace.png",
+      "docs/screenshots/04-settings.png",
+      "docs/screenshots/05-geoip.png"
+    ],
+    "icon": "packaging/icons/tracerzero-256.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/T0-M/TracerZero",
+    "author": { "github": "T0-M", "display_name": "T0-M" },
+    "share_code": "TRZ0",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": false
+    }
+  }
+}

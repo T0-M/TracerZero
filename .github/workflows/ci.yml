@@ -73,3 +73,42 @@ jobs:
           cmake -S . -B build-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTZ_BUILD_APP=OFF -DCMAKE_CXX_FLAGS="-fsanitize=thread"
           cmake --build build-tsan
           TSAN_OPTIONS=halt_on_error=1 ./build-tsan/tests/tz_tests
+
+  package:
+    name: package (arm64, Debian trixie)
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends \
+            ca-certificates git cmake ninja-build g++ pkg-config python3 dpkg-dev file \
+            libcurl4-openssl-dev libmaxminddb-dev libsqlite3-dev zlib1g-dev nlohmann-json3-dev
+
+      - uses: actions/checkout@v4
+
+      - name: Build the Store package
+        run: |
+          cmake -S . -B build-deb -G Ninja -DCMAKE_BUILD_TYPE=Release -DTZ_BUILD_CLI=OFF -DTZ_BUILD_TESTS=OFF
+          cmake --build build-deb
+          cd build-deb && cpack
+
+      - name: Inspect and check against the Store rules
+        run: |
+          DEB=$(ls build-deb/dist/tracerzero_*_arm64.deb)
+          dpkg-deb --info "$DEB"
+          dpkg-deb --contents "$DEB"
+          python3 tools/check_store.py "$DEB"
+
+      - name: Install and run as an ordinary user
+        run: |
+          apt-get install -y -q ./build-deb/dist/tracerzero_*_arm64.deb
+          useradd -m tester
+          su tester -c 'tracerzero --version && tracerzero --demo --screenshot /tmp/shots && ls /tmp/shots'
+          apt-get remove -y -q tracerzero
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracerzero-deb-arm64
+          path: build-deb/dist/*.deb

@@ -1,4 +1,6 @@
 // 00: target entry, recent targets and interface choice.
+#include <algorithm>
+#include <cctype>
 #include "app.hpp"
 
 namespace tzapp {
