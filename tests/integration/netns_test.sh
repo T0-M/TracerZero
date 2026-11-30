@@ -8,8 +8,15 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 RUN_AS=${RUN_AS:-nobody}
 uid=$(id -u "$RUN_AS"); gid=$(id -g "$RUN_AS")
 
+# The unprivileged user may not be able to reach the build tree (e.g. a
+# 0750 home directory on CI), so run a copy from a world-readable temp dir.
+BIN_DIR=$(mktemp -d)
+chmod 755 "$BIN_DIR"
+install -m 755 "$CLI" "$BIN_DIR/tracerzero-cli"
+CLI="$BIN_DIR/tracerzero-cli"
+
 "$HERE/netns_setup.sh" up
-trap '"$HERE/netns_setup.sh" down' EXIT
+trap '"$HERE/netns_setup.sh" down; rm -rf "$BIN_DIR"' EXIT
 
 pass=0; fail=0
 check() { # name, json, expected hop IPs...
