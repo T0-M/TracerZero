@@ -49,6 +49,7 @@ std::string place_line(const HopView& h) {
             default: return "private network";
         }
     }
+    if (h.geo_suspect) return "anycast / CDN (near you)";
     std::string s;
     if (!h.geo.city.empty()) s = h.geo.city;
     if (!h.geo.country_iso.empty()) s += (s.empty() ? "" : ", ") + h.geo.country_iso;

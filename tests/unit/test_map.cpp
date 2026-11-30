@@ -1,5 +1,6 @@
 #include <vector>
 
+#include "enrich/geo_sanity.hpp"
 #include "map_render.hpp"
 #include "tz_test.hpp"
 
@@ -7,11 +8,11 @@ using namespace tzapp;
 using namespace tz;
 
 namespace {
-HopView located(int ttl, const char* ip, double lat, double lon) {
+HopView located(int ttl, const char* ip, double lat, double lon, double rtt = -1) {
     HopView h;
     h.hop.ttl = ttl;
     h.addr = *IpAddr::parse(ip);
-    h.hop.stats.add_sample(10.0 * ttl);
+    h.hop.stats.add_sample(rtt > 0 ? rtt : 10.0 * ttl);
     h.cls = IpClass::Public;
     h.geo.has_location = true;
     h.geo.lat = lat;
@@ -37,7 +38,7 @@ TEST(map_layout_home_gap_and_interpolation) {
     HopView unknown = located(4, "203.0.113.2", 0, 0);
     unknown.geo = {};
     hops.push_back(unknown);
-    hops.push_back(located(5, "203.0.113.3", 34.0, -118.0));
+    hops.push_back(located(5, "203.0.113.3", 34.0, -118.0, 160));
 
     MapConfig mc;
     MapPoint home;
@@ -102,4 +103,20 @@ TEST(map_basemap_has_land_and_sea) {
     }
     CHECK(land > 1000);
     CHECK(sea > 1000);
+}
+
+TEST(map_anycast_hop_is_not_drawn_far_away) {
+    // A CDN edge in Melbourne listed as Montreal because of anycast.
+    std::vector<HopView> hops = {located(1, "203.0.113.1", -37.8, 145.0, 3),
+                                 located(2, "203.0.113.2", 45.5, -73.6, 6),
+                                 located(3, "203.0.113.3", -37.8, 145.0, 7)};
+    MapConfig mc;
+    MapPoint home;
+    REQUIRE(find_home(hops, mc, home));
+    check_geo_plausibility(hops, home.lat, home.lon);
+    CHECK(hops[1].geo_suspect);
+    auto r = layout_route(hops, true, home);
+    REQUIRE(r.nodes.size() == 3);
+    CHECK(r.nodes[1].kind == NodeKind::Interpolated);
+    CHECK_NEAR(r.nodes[1].lat, -37.8, 1e-9);
 }

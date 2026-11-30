@@ -25,6 +25,7 @@ struct HopView {
     GeoInfo geo;
     std::optional<VtVerdict> vt_ip;
     std::optional<VtVerdict> vt_domain;
+    bool geo_suspect = false;  // answers too fast for its GeoIP location (likely anycast)
 
     bool flagged() const {
         return (vt_ip && vt_ip->flagged()) || (vt_domain && vt_domain->flagged());

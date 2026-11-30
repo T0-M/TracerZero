@@ -56,6 +56,7 @@ json trace_to_json(const TraceRecord& r) {
             json g = {{"country", h.geo.country_iso}, {"city", h.geo.city}, {"region", h.geo.region}};
             if (h.geo.has_location) g["lat"] = h.geo.lat, g["lon"] = h.geo.lon;
             if (h.geo.asn) g["asn"] = h.geo.asn, g["as_org"] = h.geo.as_org;
+            if (h.geo_suspect) g["plausible"] = false;  // too far for the RTT: likely anycast
             jh["geo"] = g;
         }
         if (h.vt_ip) jh["virustotal_ip"] = verdict_to_json(*h.vt_ip);

@@ -12,6 +12,7 @@ add_library(tzcore STATIC
   enrich/geodb.cpp
   enrich/geoip_updater.cpp
   enrich/geo_service.cpp
+  enrich/geo_sanity.cpp
   intel/rate_limiter.cpp
   intel/virustotal.cpp
   intel/intel_service.cpp

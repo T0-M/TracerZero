@@ -37,6 +37,7 @@ Every screen has a 16 px header (view tabs, target, status) and a 12 px footer t
 - Hops that don't reply (`* * *`) get no marker. The segment across the gap is dashed.
 - Private and CGNAT hops (RFC 1918, 100.64/10, link-local) are placed at the **home location**. That is set in settings, or auto-detected from the public IP's GeoIP. They are drawn on top of each other and only the first one gets a marker.
 - Hops without GeoIP data are placed between their neighbours and drawn hollow.
+- **Latency sanity check:** light in fibre covers about 100 km per ms of round trip. A hop whose GeoIP location is further from home than `min RTT × 100 km + 1000 km` is marked as likely anycast (CDNs such as Cloudflare, Google, Fastly and Imperva list one head-office location for addresses served from many cities). It is placed between its neighbours, drawn hollow, and the detail screen says why. Home (when automatic) is where most hops under 40 ms agree, so one mislabelled router can't move it.
 - Zoom (+/-), pan (arrows while zoomed in), F = fit route. The basemap is Natural Earth land (public domain). It's precompiled into a compact polyline asset, 110m for world views and 50m when zoomed in.
 
 ## 3. Controls
