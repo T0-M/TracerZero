@@ -1,6 +1,7 @@
 #include <atomic>
 
 #include "probe/trace_session.hpp"
+#include "fake_http.hpp"
 #include "trace_model.hpp"
 #include "tz_test.hpp"
 
@@ -97,8 +98,10 @@ TEST(trace_model_merges_geo_for_hops) {
     Config cfg;
     cfg.trace.proto = Protocol::Udp;
     cfg.trace.reverse_dns = false;
-    GeoDb geo;
-    geo.open_city(std::string(TZ_TEST_DATA) + "/test-city.mmdb");
+    cfg.geo.mode = GeoMode::Offline;
+    cfg.geo.dir = std::string(TZ_TEST_DATA) + "/no-such-dir";
+    FakeHttp http;
+    GeoService geo(http, nullptr, cfg);
     TraceModel m(cfg, &geo, nullptr);
     m.start("127.0.0.1");
     m.wait();

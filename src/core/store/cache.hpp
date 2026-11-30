@@ -35,6 +35,10 @@ public:
     void put_verdict(const VtVerdict& v);
     void clear_verdicts();
 
+    // Online GeoIP results, stored as JSON text.
+    std::optional<std::string> get_geo(const std::string& ip, int64_t max_age_s, int64_t now_s) const;
+    void put_geo(const std::string& ip, const std::string& json, int64_t fetched_at);
+
     int get_usage(int64_t day) const;
     void set_usage(int64_t day, int count);
 

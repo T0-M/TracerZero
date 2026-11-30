@@ -83,6 +83,7 @@ TEST(config_defaults_and_roundtrip) {
     c.intel.enabled = true;
     c.intel.api_key = "abc123";
     c.geo.source = GeoSource::MaxMind;
+    c.geo.mode = GeoMode::Offline;
     c.map.thresholds.ms = {30, 100, 200};
     c.map.palette = 1;
     REQUIRE(c.save(path));
@@ -98,6 +99,8 @@ TEST(config_defaults_and_roundtrip) {
     CHECK(r.intel.enabled);
     CHECK_EQ(r.intel.api_key, std::string("abc123"));
     CHECK(r.geo.source == GeoSource::MaxMind);
+    CHECK(r.geo.mode == GeoMode::Offline);
+    CHECK(missing.geo.mode == GeoMode::Auto);  // default: offline DB if present, else online
     CHECK_NEAR(r.map.thresholds.ms[1], 100, 1e-9);
     CHECK_EQ(r.map.palette, 1);
 

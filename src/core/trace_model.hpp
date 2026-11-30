@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "enrich/geodb.hpp"
+#include "enrich/geo_service.hpp"
 #include "enrich/resolver.hpp"
 #include "intel/intel_service.hpp"
 #include "net/ipclass.hpp"
@@ -40,7 +40,7 @@ struct HopView {
 // polls hops() whenever revision() changes.
 class TraceModel {
 public:
-    TraceModel(const Config& cfg, GeoDb* geo, IntelService* intel);
+    TraceModel(const Config& cfg, GeoService* geo, IntelService* intel);
     ~TraceModel();
 
     bool start(const std::string& target);
@@ -67,10 +67,11 @@ private:
     void on_event(const TraceEvent& e);
     void on_new_addr(const IpAddr& a, int ttl);
     void on_verdict(const VtVerdict& v);
+    void on_geo(const IpAddr& ip, const GeoInfo& g);
     void bump() { ++rev_; }
 
     Config cfg_;
-    GeoDb* geo_;
+    GeoService* geo_;
     IntelService* intel_;
     std::unique_ptr<Resolver> resolver_;
     std::unique_ptr<TraceSession> session_;

@@ -11,6 +11,22 @@ namespace tz {
 
 using nlohmann::json;
 
+const char* to_string(GeoMode m) {
+    switch (m) {
+        case GeoMode::Online: return "online";
+        case GeoMode::Offline: return "offline";
+        default: return "auto";
+    }
+}
+
+bool parse_geo_mode(const std::string& s, GeoMode& out) {
+    if (s == "auto") out = GeoMode::Auto;
+    else if (s == "online") out = GeoMode::Online;
+    else if (s == "offline") out = GeoMode::Offline;
+    else return false;
+    return true;
+}
+
 std::string Config::default_path() { return config_dir() + "/config.json"; }
 
 std::string Config::geo_dir() const { return geo.dir.empty() ? data_dir() + "/geoip" : expand_home(geo.dir); }
@@ -76,7 +92,8 @@ void to_json(json& j, const Config& c) {
           {"cache_ttl_h", c.intel.cache_ttl_h},
           {"destination_only", c.intel.destination_only}}},
         {"geoip",
-         {{"source", to_string(c.geo.source)},
+         {{"mode", to_string(c.geo.mode)},
+          {"source", to_string(c.geo.source)},
           {"maxmind_account", c.geo.maxmind_account},
           {"maxmind_key", c.geo.maxmind_key},
           {"auto_update", c.geo.auto_update},
@@ -130,6 +147,9 @@ void from_json(const json& j, Config& c) {
         c.intel.destination_only = i->value("destination_only", d.intel.destination_only);
     }
     if (auto g = j.find("geoip"); g != j.end() && g->is_object()) {
+        GeoMode gm = d.geo.mode;
+        parse_geo_mode(g->value("mode", "auto"), gm);
+        c.geo.mode = gm;
         GeoSource s = d.geo.source;
         parse_geo_source(g->value("source", "dbip"), s);
         c.geo.source = s;

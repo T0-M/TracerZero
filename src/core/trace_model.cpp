@@ -2,14 +2,16 @@
 
 namespace tz {
 
-TraceModel::TraceModel(const Config& cfg, GeoDb* geo, IntelService* intel)
+TraceModel::TraceModel(const Config& cfg, GeoService* geo, IntelService* intel)
     : cfg_(cfg), geo_(geo), intel_(intel), resolver_(std::make_unique<Resolver>(3)) {
     if (intel_) intel_->set_callback([this](const VtVerdict& v) { on_verdict(v); });
+    if (geo_) geo_->set_callback([this](const IpAddr& ip, const GeoInfo& g) { on_geo(ip, g); });
 }
 
 TraceModel::~TraceModel() {
     // Tear down everything that can call back into us before members die.
     if (intel_) intel_->set_callback(nullptr);  // blocks until an in-flight callback ends
+    if (geo_) geo_->set_callback(nullptr);
     stop();
     wait();
     resolver_.reset();
@@ -68,9 +70,14 @@ void TraceModel::on_event(const TraceEvent& e) {
         {
             std::lock_guard<std::mutex> lk(mu_);
             fresh = geos_.find(e.addr) == geos_.end();
-            if (fresh) geos_[e.addr] = geo_ ? geo_->lookup(e.addr) : GeoInfo{};
+            if (fresh) geos_[e.addr] = GeoInfo{};
         }
-        if (fresh) on_new_addr(e.addr, e.ttl);
+        if (fresh) {
+            // Offline/cached answers come back now; online ones via on_geo().
+            if (geo_)
+                if (auto g = geo_->lookup(e.addr)) on_geo(e.addr, *g);
+            on_new_addr(e.addr, e.ttl);
+        }
     }
     bump();
 }
@@ -101,6 +108,14 @@ void TraceModel::on_verdict(const VtVerdict& v) {
     {
         std::lock_guard<std::mutex> lk(mu_);
         verdicts_[{int(v.kind), v.key}] = v;
+    }
+    bump();
+}
+
+void TraceModel::on_geo(const IpAddr& ip, const GeoInfo& g) {
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        geos_[ip] = g;
     }
     bump();
 }

@@ -46,7 +46,12 @@ struct IntelConfig {
     bool destination_only = false;
 };
 
+enum class GeoMode { Auto, Online, Offline };
+const char* to_string(GeoMode m);
+bool parse_geo_mode(const std::string& s, GeoMode& out);
+
 struct GeoConfig {
+    GeoMode mode = GeoMode::Auto;   // offline DB if installed, else online lookups
     GeoSource source = GeoSource::DbIp;
     std::string maxmind_account;
     std::string maxmind_key;

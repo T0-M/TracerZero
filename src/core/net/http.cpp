@@ -76,6 +76,30 @@ HttpResponse CurlHttpClient::get(const HttpRequest& req) {
     return r;
 }
 
+HttpResponse CurlHttpClient::post(const HttpRequest& req0, const std::string& body,
+                                  const std::string& content_type) {
+    HttpRequest req = req0;
+    req.headers.emplace_back("Content-Type", content_type);
+    HttpResponse r;
+    curl_slist* hdrs = nullptr;
+    CURL* h = make_handle(req, &hdrs);
+    if (!h) {
+        r.error = "curl init failed";
+        return r;
+    }
+    curl_easy_setopt(h, CURLOPT_POST, 1L);
+    curl_easy_setopt(h, CURLOPT_POSTFIELDS, body.data());
+    curl_easy_setopt(h, CURLOPT_POSTFIELDSIZE, long(body.size()));
+    curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, write_string);
+    curl_easy_setopt(h, CURLOPT_WRITEDATA, &r.body);
+    CURLcode rc = curl_easy_perform(h);
+    if (rc != CURLE_OK) r.error = curl_easy_strerror(rc);
+    else curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &r.status);
+    curl_slist_free_all(hdrs);
+    curl_easy_cleanup(h);
+    return r;
+}
+
 HttpResponse CurlHttpClient::download(const HttpRequest& req, const std::string& path,
                                       ProgressFn progress, const std::atomic<bool>* cancel) {
     HttpResponse r;

@@ -139,6 +139,11 @@ def build_mmdb(db_type, networks):
 
 
 CITY = [
+    ("1.0.0.0/24", {
+        "city": {"names": {"en": "Sydney"}},
+        "country": {"iso_code": "AU", "names": {"en": "Australia"}},
+        "location": {"latitude": -33.8688, "longitude": 151.2093},
+    }),
     ("203.0.113.0/24", {
         "city": {"names": {"en": "Melbourne"}},
         "country": {"iso_code": "AU", "names": {"en": "Australia"}},

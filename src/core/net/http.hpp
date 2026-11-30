@@ -32,6 +32,8 @@ class HttpClient {
 public:
     virtual ~HttpClient() = default;
     virtual HttpResponse get(const HttpRequest& req) = 0;
+    virtual HttpResponse post(const HttpRequest& req, const std::string& body,
+                              const std::string& content_type) = 0;
     // Stream the body to `path`. Returns the response (body left empty).
     virtual HttpResponse download(const HttpRequest& req, const std::string& path,
                                   ProgressFn progress, const std::atomic<bool>* cancel) = 0;
@@ -41,6 +43,8 @@ class CurlHttpClient : public HttpClient {
 public:
     CurlHttpClient();
     HttpResponse get(const HttpRequest& req) override;
+    HttpResponse post(const HttpRequest& req, const std::string& body,
+                      const std::string& content_type) override;
     HttpResponse download(const HttpRequest& req, const std::string& path, ProgressFn progress,
                           const std::atomic<bool>* cancel) override;
 };

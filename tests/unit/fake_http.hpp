@@ -12,6 +12,11 @@
 class FakeHttp : public tz::HttpClient {
 public:
     std::function<tz::HttpResponse(const tz::HttpRequest&)> on_get;
+    std::function<tz::HttpResponse(const tz::HttpRequest&, const std::string&)> on_post;
+    std::vector<std::string> post_bodies() {
+        std::lock_guard<std::mutex> lk(mu_);
+        return bodies_;
+    }
     // For downloads: return status and the file to copy into place.
     std::function<std::pair<long, std::string>(const tz::HttpRequest&)> on_download;
 
@@ -26,6 +31,15 @@ public:
             reqs_.push_back(req);
         }
         return on_get ? on_get(req) : tz::HttpResponse{404, "", ""};
+    }
+
+    tz::HttpResponse post(const tz::HttpRequest& req, const std::string& body, const std::string&) override {
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            reqs_.push_back(req);
+            bodies_.push_back(body);
+        }
+        return on_post ? on_post(req, body) : tz::HttpResponse{404, "", ""};
     }
 
     tz::HttpResponse download(const tz::HttpRequest& req, const std::string& path, tz::ProgressFn progress,
@@ -49,4 +63,5 @@ public:
 private:
     std::mutex mu_;
     std::vector<tz::HttpRequest> reqs_;
+    std::vector<std::string> bodies_;
 };

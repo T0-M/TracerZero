@@ -39,6 +39,7 @@ bool Cache::open(const std::string& path, std::string* err) {
     bool ok = exec(
         "CREATE TABLE IF NOT EXISTS vt (kind TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL,"
         " fetched_at INTEGER NOT NULL, PRIMARY KEY(kind, key));"
+        "CREATE TABLE IF NOT EXISTS geo (ip TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at INTEGER NOT NULL);"
         "CREATE TABLE IF NOT EXISTS usage (day INTEGER PRIMARY KEY, count INTEGER NOT NULL);"
         "CREATE TABLE IF NOT EXISTS recents (target TEXT PRIMARY KEY, hops INTEGER, last_ms REAL,"
         " at INTEGER NOT NULL);");
@@ -91,6 +92,28 @@ void Cache::put_verdict(const VtVerdict& v) {
 void Cache::clear_verdicts() {
     std::lock_guard<std::mutex> lk(mu_);
     if (db_) exec("DELETE FROM vt;");
+}
+
+std::optional<std::string> Cache::get_geo(const std::string& ip, int64_t max_age_s, int64_t now_s) const {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (!db_) return std::nullopt;
+    Stmt st(db_, "SELECT json, fetched_at FROM geo WHERE ip=?");
+    if (!st) return std::nullopt;
+    sqlite3_bind_text(st.s, 1, ip.c_str(), -1, SQLITE_TRANSIENT);
+    if (sqlite3_step(st.s) != SQLITE_ROW) return std::nullopt;
+    if (max_age_s > 0 && now_s - sqlite3_column_int64(st.s, 1) > max_age_s) return std::nullopt;
+    return std::string(reinterpret_cast<const char*>(sqlite3_column_text(st.s, 0)));
+}
+
+void Cache::put_geo(const std::string& ip, const std::string& json, int64_t fetched_at) {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (!db_) return;
+    Stmt st(db_, "INSERT OR REPLACE INTO geo(ip, json, fetched_at) VALUES(?,?,?)");
+    if (!st) return;
+    sqlite3_bind_text(st.s, 1, ip.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st.s, 2, json.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int64(st.s, 3, fetched_at);
+    sqlite3_step(st.s);
 }
 
 int Cache::get_usage(int64_t day) const {

@@ -13,7 +13,7 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 
-#include "enrich/geodb.hpp"
+#include "enrich/geo_service.hpp"
 #include "enrich/geoip_updater.hpp"
 #include "intel/intel_service.hpp"
 #include "net/http.hpp"
@@ -61,6 +61,7 @@ void usage() {
         "Enrichment and output:\n"
         "      --vt             enable VirusTotal (key: TZ_VT_KEY, config, or vt_key file)\n"
         "      --vt-wait S      wait up to S seconds for VirusTotal results (60)\n"
+        "      --geo-mode M     auto (default), online or offline\n"
         "      --geoip-dir DIR  GeoIP databases (city.mmdb, asn.mmdb)\n"
         "      --json           print the result as JSON\n"
         "      --export DIR     write JSON + CSV to DIR\n"
@@ -134,6 +135,8 @@ int cmd_list_interfaces() {
 
 int cmd_geoip_status(const Config& cfg) {
     std::string dir = cfg.geo_dir();
+    std::printf("Location mode: %s%s\n", to_string(cfg.geo.mode),
+                cfg.geo.mode == GeoMode::Offline ? "" : "  (online lookups via ip-api.com when needed)");
     std::printf("GeoIP directory: %s\n", dir.c_str());
     for (GeoKind k : {GeoKind::City, GeoKind::Asn, GeoKind::Country}) {
         auto st = geoip_status(dir, k);
@@ -184,7 +187,7 @@ int cmd_geoip_download(const Config& cfg, const std::string& kind_s, const std::
 int main(int argc, char** argv) {
     enum {
         OPT_VT = 1000, OPT_VT_WAIT, OPT_GEO_DIR, OPT_JSON, OPT_EXPORT, OPT_CONFIG, OPT_LIST_IF,
-        OPT_GEO_STATUS, OPT_GEO_DL, OPT_SOURCE, OPT_VERSION
+        OPT_GEO_STATUS, OPT_GEO_DL, OPT_SOURCE, OPT_VERSION, OPT_GEO_MODE
     };
     static option longopts[] = {
         {"protocol", required_argument, nullptr, 'P'}, {"port", required_argument, nullptr, 'p'},
@@ -192,7 +195,8 @@ int main(int argc, char** argv) {
         {"probes", required_argument, nullptr, 'q'}, {"timeout", required_argument, nullptr, 'w'},
         {"first-ttl", required_argument, nullptr, 'f'}, {"cycles", required_argument, nullptr, 'c'},
         {"vt", no_argument, nullptr, OPT_VT}, {"vt-wait", required_argument, nullptr, OPT_VT_WAIT},
-        {"geoip-dir", required_argument, nullptr, OPT_GEO_DIR}, {"json", no_argument, nullptr, OPT_JSON},
+        {"geoip-dir", required_argument, nullptr, OPT_GEO_DIR},
+        {"geo-mode", required_argument, nullptr, OPT_GEO_MODE}, {"json", no_argument, nullptr, OPT_JSON},
         {"export", required_argument, nullptr, OPT_EXPORT}, {"config", required_argument, nullptr, OPT_CONFIG},
         {"list-interfaces", no_argument, nullptr, OPT_LIST_IF},
         {"geoip-status", no_argument, nullptr, OPT_GEO_STATUS},
@@ -234,6 +238,12 @@ int main(int argc, char** argv) {
             case OPT_VT: vt = true; break;
             case OPT_VT_WAIT: vt_wait = std::atoi(optarg); break;
             case OPT_GEO_DIR: cfg.geo.dir = optarg; break;
+            case OPT_GEO_MODE:
+                if (!parse_geo_mode(optarg, cfg.geo.mode)) {
+                    std::fprintf(stderr, "unknown geo mode: %s\n", optarg);
+                    return 2;
+                }
+                break;
             case OPT_JSON: json_out = true; break;
             case OPT_EXPORT: export_dir = optarg; break;
             case OPT_CONFIG: break;
@@ -260,13 +270,11 @@ int main(int argc, char** argv) {
     }
     if (vt) cfg.intel.enabled = true;
 
-    GeoDb geo;
-    geo.open_dir(cfg.geo_dir());
-
     Cache cache;
     make_dirs(data_dir());
     cache.open(data_dir() + "/tracerzero.db");
     CurlHttpClient http;
+    GeoService geo(http, &cache, cfg);
     std::unique_ptr<IntelService> intel;
     if (cfg.intel.enabled) {
         if (cfg.effective_vt_key().empty()) {
@@ -287,7 +295,10 @@ int main(int argc, char** argv) {
         std::printf("tracerzero to %s, %s, max %d hops%s%s\n", target.c_str(), to_string(cfg.trace.proto),
                     cfg.trace.max_hops, cfg.trace.interface.empty() ? "" : ", via ",
                     cfg.trace.interface.c_str());
-        if (!geo.any()) std::printf("%s(no GeoIP database; run --geoip-download city)%s\n", dim(), reset());
+        auto gs = geo.status();
+        if (!gs.offline_db && !gs.online_allowed)
+            std::printf("%s(no locations: offline mode and no GeoIP database; run --geoip-download city)%s\n",
+                        dim(), reset());
     }
 
     // Print each hop as soon as its probes are in (first cycle only).
@@ -312,6 +323,11 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "error: %s\n", model.error().c_str());
         return 1;
     }
+
+    // Wait for outstanding online location lookups (usually one request).
+    geo.wait_idle(15000);
+    if (!geo.status().last_error.empty() && !json_out)
+        std::fprintf(stderr, "locations: %s\n", geo.status().last_error.c_str());
 
     // Wait for outstanding VirusTotal lookups.
     if (intel) {
@@ -339,7 +355,11 @@ int main(int argc, char** argv) {
     if (json_out) {
         std::cout << trace_to_json(rec).dump(2) << "\n";
     } else {
-        if (cycles != 1 || intel) {
+        bool any_public = false;
+        for (const auto& h : hops) any_public |= h.addr.valid() && h.cls == IpClass::Public;
+        // Online locations usually arrive after the live lines were printed.
+        bool late_geo = any_public && geo.status().online_allowed;
+        if (cycles != 1 || intel || late_geo) {
             // Reprint the final table (averages over all cycles, VT results).
             if (printed > 0) std::printf("\n");
             for (const auto& h : hops) print_hop(h, cfg);
