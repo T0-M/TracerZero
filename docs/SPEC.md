@@ -39,24 +39,25 @@ Every screen has a 16 px header (view tabs, target, status) and a 12 px footer t
 - Hops without GeoIP data are placed between their neighbours and drawn hollow.
 - Zoom (+/-), pan (arrows while zoomed in), F = fit route. The basemap is Natural Earth land (public domain). It's precompiled into a compact polyline asset, 110m for world views and 50m when zoomed in.
 
-## 3. Controls (draft)
+## 3. Controls
 
-The final bindings depend on the Cardputer Zero keyboard guide (`docs/05-keyboard.md` in the community guide). That will be checked in step 3.
+From the Cardputer Zero keyboard guide (`docs/05-keyboard.md`): there are no arrow keys. Fn + F / X / Z / C give Up / Down / Left / Right, Fn + K / N Home / End, Fn + L / M PageUp / PageDown, Fn + H help and Fn + J screenshot. Outside text fields the bare F / X / Z / C keys also act as arrows, so map and list navigation needs no Fn. That is why "fit route" moved from F to G.
 
 | Key | Action |
 |---|---|
-| Enter | Start trace (new trace screen) / open hop detail |
-| ↑ ↓ | Select hop (map and list) or setting |
-| ← → | Change setting value / pan the map when zoomed in |
-| Tab | Cycle Map → List → Graph |
+| Enter | Start trace (new trace screen) / open hop detail / edit a setting |
+| ↑ ↓ | Select hop (map and list) or setting. On the new-trace screen ↓ moves to the recent list |
+| ← → | Change setting value / pan the map |
+| Tab | Switch Map ↔ List. On the new-trace screen: cycle the interface |
 | T | New trace target |
 | R | Re-trace |
-| Space | Pause/resume continuous mode |
-| + / - , F | Zoom in/out, fit route |
+| Space | Stop / re-trace |
+| + / - (or Fn+L / Fn+M), G | Zoom in/out, fit route |
 | V | Run VirusTotal check on the selected hop now |
 | E | Export trace (JSON + CSV) |
 | S | Settings |
-| Esc | Back. Holding it exits to HOME (system behaviour) |
+| Fn+H / Fn+J | Key help / screenshot |
+| Esc | Back. Holding it (700 ms) exits, as other Cardputer Zero apps do |
 
 ## 4. Settings
 

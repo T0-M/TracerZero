@@ -22,3 +22,16 @@ add_dependencies(tz_tests tz_test_data)
 target_link_libraries(tz_tests PRIVATE tzcore)
 target_compile_definitions(tz_tests PRIVATE TZ_TEST_DATA="${TZ_TEST_DATA}")
 add_test(NAME unit COMMAND tz_tests)
+
+if(TZ_BUILD_APP)
+  add_executable(tz_app_tests
+    unit/main.cpp
+    unit/test_keys.cpp
+    unit/test_map.cpp
+    unit/test_app.cpp
+  )
+  target_link_libraries(tz_app_tests PRIVATE tzui)
+  target_compile_definitions(tz_app_tests PRIVATE TZ_TEST_DATA="${TZ_TEST_DATA}")
+  add_dependencies(tz_app_tests tz_test_data)
+  add_test(NAME app COMMAND tz_app_tests)
+endif()

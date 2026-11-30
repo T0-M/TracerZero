@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(TZ_BUILD_CLI   "Build the tracerzero-cli tool" ON)
 option(TZ_BUILD_TESTS "Build unit tests" ON)
+option(TZ_BUILD_APP   "Build the LVGL app (fetches LVGL)" ON)
 
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
@@ -24,6 +25,10 @@ add_subdirectory(src/core)
 
 if(TZ_BUILD_CLI)
   add_subdirectory(src/cli)
+endif()
+
+if(TZ_BUILD_APP)
+  add_subdirectory(src/app)
 endif()
 
 if(TZ_BUILD_TESTS)
