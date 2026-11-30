@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: build & test (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64          # same architecture as the Cardputer Zero
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            cmake ninja-build g++ pkg-config python3 iproute2 \
+            libcurl4-openssl-dev libmaxminddb-dev libsqlite3-dev zlib1g-dev nlohmann-json3-dev
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Multi-hop trace test (network namespaces, unprivileged user)
+        run: sudo tests/integration/netns_test.sh build/src/cli/tracerzero-cli
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            cmake ninja-build g++ pkg-config python3 \
+            libcurl4-openssl-dev libmaxminddb-dev libsqlite3-dev zlib1g-dev nlohmann-json3-dev
+      - name: ASan + UBSan
+        run: |
+          cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all"
+          cmake --build build-asan
+          ./build-asan/tests/tz_tests
+      - name: TSan
+        run: |
+          sudo sysctl -w vm.mmap_rnd_bits=28   # TSan needs lower ASLR entropy on 24.04
+          cmake -S . -B build-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread"
+          cmake --build build-tsan
+          TSAN_OPTIONS=halt_on_error=1 ./build-tsan/tests/tz_tests

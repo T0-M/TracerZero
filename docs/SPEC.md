@@ -90,7 +90,9 @@ The final bindings depend on the Cardputer Zero keyboard guide (`docs/05-keyboar
 - "check destination only" quick mode
 
 **GeoIP data**
-- source: DB-IP Lite (free, no account, CC BY 4.0) or MaxMind GeoLite2 (needs your licence key)
+- location mode: **auto** (default: offline database if installed, otherwise online), online, offline
+- online lookups: ip-api.com batch API (free, no key), cached 30 days
+- offline source: DB-IP Lite (free, no account, CC BY 4.0) or MaxMind GeoLite2 (needs your licence key)
 - City / ASN / Country databases: download, update, delete
 - auto-update monthly
 - storage location
@@ -136,7 +138,7 @@ Verified on the device: `net.ipv4.ping_group_range = 0 2147483647`, so unprivile
 Each hop that replies goes through these async workers. The UI updates as each result comes in.
 
 1. **Reverse DNS:** `getnameinfo` on a small thread pool, with a timeout of 2 s.
-2. **GeoIP / ASN:** `libmaxminddb`, memory-mapped `.mmdb`, results in microseconds. City DB is about 130 MB on the SD card. Memory-mapping keeps RAM use low on the 512 MB device.
+2. **GeoIP / ASN (online first):** by default the hops of a trace go to ip-api.com in **one batch request** (up to 100 IPs, 15 requests/min on the free tier). Results are cached in SQLite for 30 days, so the app works out of the box with 0 MB of data. The optional offline databases (`libmaxminddb`, memory-mapped `.mmdb`) are used first when installed. The City DB is about 130 MB on the SD card. "Offline" mode never sends hop IPs anywhere.
 3. **VirusTotal v3:**
    - `GET /api/v3/ip_addresses/{ip}` and `/domains/{domain}`, with the `x-apikey` header.
    - A token-bucket limiter is set to the free tier. Lookups are queued in this order: destination first, then hops nearest the destination.
