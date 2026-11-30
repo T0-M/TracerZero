@@ -1,4 +1,5 @@
 // 05: download, update and delete the optional offline GeoIP databases.
+#include <algorithm>
 #include <cstdio>
 
 #include "app.hpp"

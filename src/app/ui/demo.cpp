@@ -1,5 +1,7 @@
 // Sample data for --demo and the Store screenshots. Documentation IP
 // ranges (RFC 5737) and fictional hostnames only.
+#include <ctime>
+
 #include "app.hpp"
 
 namespace tzapp {

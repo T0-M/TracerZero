@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cctype>
 #include "app.hpp"
 
 #include <sys/stat.h>

@@ -1,4 +1,5 @@
 // 01: world map with the route, latency colours and threat rings.
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <deque>

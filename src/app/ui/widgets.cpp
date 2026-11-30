@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "widgets.hpp"
 
 #include <cmath>
