@@ -8,7 +8,14 @@ A modern visual traceroute for the M5Stack **Cardputer Zero** (320x170, Raspberr
 - Hop locations with no setup: free online lookups (ip-api.com, cached on the device), or an optional offline GeoIP database (DB-IP Lite or MaxMind GeoLite2) for no-internet or private use
 - Choose the network interface, protocol (ICMP / UDP / TCP) and more. **Runs without root**
 
-Status: the core engine and the command-line tool work. The LVGL screens come next. See [docs/SPEC.md](docs/SPEC.md) and the [mockups](docs/mockups/).
+Status: the engine, the command-line tool and the app screens work (tested on a desktop and in CI; on-device testing is next). See [docs/SPEC.md](docs/SPEC.md).
+
+| Map | List |
+|---|---|
+| ![Map](docs/screenshots/01-map.png) | ![List](docs/screenshots/02-list.png) |
+| ![Hop detail](docs/screenshots/03-detail.png) | ![Settings](docs/screenshots/04-settings.png) |
+
+*Rendered by the app itself from sample data (`tracerzero --demo --screenshot DIR`). Documentation IPs and fictional hosts.*
 
 ## Build
 
@@ -22,6 +29,33 @@ cmake --build build
 ctest --test-dir build          # unit tests
 sudo tests/integration/netns_test.sh build/src/cli/tracerzero-cli   # multi-hop test in network namespaces
 ```
+
+## The app
+
+`tracerzero` draws on the framebuffer (`/dev/fb0`) and reads the keyboard from `/dev/input` without grabbing it, like other Cardputer Zero apps. It does not need root.
+
+```sh
+build/src/app/tracerzero                      # on the device
+build/src/app/tracerzero --trace example.com  # start tracing straight away
+build/src/app/tracerzero --demo --screenshot shots   # render every screen to PNG (no display needed)
+```
+
+The Cardputer Zero has no arrow keys. **Fn + F / X / Z / C** are up / down / left / right, and outside text fields the bare **F / X / Z / C** keys work as arrows too.
+
+| Key | Action |
+|---|---|
+| ↑ ↓ | Select hop (map, list, detail) or setting |
+| ← → | Pan the map · change a setting |
+| Enter | Start trace · hop details · edit a setting |
+| Tab | Switch map / list (on the new-trace screen: choose interface) |
+| + / - (Fn+L / Fn+M) | Zoom in / out |
+| G | Fit the route |
+| R · Space | Re-trace · stop |
+| V | VirusTotal re-check of the selected hop |
+| E | Export JSON + CSV to `~/.local/share/tracerzero/exports` |
+| T · S | New trace · settings |
+| Fn+H · Fn+J | Key help · screenshot (to `~/.local/share/tracerzero/screenshots`) |
+| Esc · hold Esc | Back · exit |
 
 ## Command-line tool
 
@@ -77,3 +111,4 @@ Private and CGNAT hops are never looked up. The global *offline* switch in setti
 - Offline IP geolocation by [DB-IP](https://db-ip.com) (CC BY 4.0), or MaxMind GeoLite2 with your own licence key
 - Basemap: [Natural Earth](https://www.naturalearthdata.com) (public domain)
 - Threat intelligence: [VirusTotal](https://www.virustotal.com) API v3 (your own key)
+- UI: [LVGL](https://lvgl.io) (MIT), font [Inter](https://rsms.me/inter/) (SIL OFL 1.1)
